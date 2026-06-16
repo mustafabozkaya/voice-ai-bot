@@ -32,7 +32,8 @@ jobs:
       - name: Lint (syntax + import smoke)
         run: |
           python -m py_compile bot/main.py parakeet/server.py
-          python -c "import main; from main import speech_to_text, llm_respond, text_to_speech, Settings"
+          cd bot && python -c "import main; from main import speech_to_text, llm_respond, text_to_speech, Settings"
+          echo "✓ imports OK"
 
       - name: Run tests
         run: pytest tests/ -v --tb=short

@@ -1,12 +1,10 @@
 """nano-parakeet STT REST API server."""
-import io
 import os
 import tempfile
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, File, HTTPException, UploadFile
 
 # Global model
 model = None
