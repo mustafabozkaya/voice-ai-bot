@@ -1,0 +1,23 @@
+# Reduce build context size
+.venv/
+.venv-test/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.gitignore
+*.md
+!README.md
+tests/
+docs/
+data/
+*.wav
+*.ogg
+*.mp3
+*.log
+.env
+.env.local
+.vscode/
+.idea/

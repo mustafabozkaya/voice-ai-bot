@@ -1,0 +1,82 @@
+services:
+  # ─── Kokoro TTS Server ───
+  kokoro:
+    image: neosun/kokoro-tts:latest
+    container_name: kokoro-tts
+    restart: unless-stopped
+    ports:
+      - "8300:8300"
+    volumes:
+      - kokoro-cache:/root/.cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8300/api/models"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ─── nano-parakeet STT (CUDA) ───
+  parakeet:
+    build:
+      context: ./parakeet
+      dockerfile: Dockerfile
+    container_name: parakeet-stt
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - parakeet-models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  # ─── Telegram Voice Bot ───
+  bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    container_name: voice-telegram-bot
+    restart: unless-stopped
+    depends_on:
+      kokoro:
+        condition: service_healthy
+      parakeet:
+        condition: service_healthy
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - KOKORO_URL=http://kokoro:8300
+      - PARAKEET_URL=http://parakeet:5000
+      - BOT_LANGUAGE=tr
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./bot:/app
+      - bot-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  kokoro-cache:
+  parakeet-models:
+  bot-data:
